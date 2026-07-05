@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d0a14" />
+    <!-- Add-to-Home-Screen niceties (iPad) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="למץ קווסט" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>לֶמֶץ קווסט — Lemetz Quest</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #0d0a14;
+        /* iOS Safari: kill rubber-banding, pull-to-refresh, zoom and callouts. */
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #game {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        /* svh: stable when the Safari URL bar collapses — no mid-game resizes. */
+        height: 100svh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      canvas {
+        margin: 0 auto;
+        touch-action: none;
+      }
+      /* iOS has no web orientation lock — ask nicely instead. */
+      #rotate-hint {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #0d0a14;
+        color: #ffe9b3;
+        font-family: 'Fredoka', 'Varela Round', 'Arial Hebrew', sans-serif;
+        font-size: 34px;
+        font-weight: bold;
+        text-align: center;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 18px;
+      }
+      @media (orientation: portrait) and (pointer: coarse) {
+        #rotate-hint {
+          display: flex;
+        }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-DIPc2E0x.js"></script>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="rotate-hint"><span style="font-size: 64px">🔄</span>סובבו את המסך לרוחב</div>
+  </body>
+</html>

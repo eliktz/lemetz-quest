@@ -82,12 +82,15 @@ walk and aborts (returns false) if any newer interaction bumped it. Free walks a
 
 ## The verb coin (`engine/verbcoin.ts`)
 
-MI3 layout around the click point: ✋ use at (-118,+14), 👁 look at (0,-96), 💬 talk at
-(+118,+14); gold circles are a generated texture (`coin-btn`, radius **50** — sized for kid
-fingers per Apple's touch-target guidance), emoji icons, Hebrew labels **always visible**
-(touch has no hover). The target's name shows above the coin (the hover-label substitute),
-and `defaultVerb` gets a pulsing tint highlight. Coin center clamped to x∈[176,1104],
-y∈[190,620] so no button lands off-screen or under the iPad home indicator.
+A 4-verb **diamond** around the click point: 👁 look at (0,-104), ✋ use at (-116,0), 💬 talk
+at (+116,0), 🚶 walk at (0,+104). Gold circles are a generated texture (`coin-btn`, radius
+**48** — sized for kid fingers per Apple's touch-target guidance), emoji icons, Hebrew
+labels **always visible** below each button (touch has no hover). The **walk** verb just
+moves the player to the tapped point (no interaction) — added so a large hotspot can't trap
+you from walking there. The target's name shows above the coin (the hover-label substitute),
+and `defaultVerb` gets a pulsing tint highlight (walk is never a default). Coin center
+clamped to x∈[176,1104], y∈[200,520] so no button/label lands off-screen or under the iPad
+home indicator.
 
 Two modes in one gesture:
 - **Sticky** (default, the single-tap path): a tap opens the coin; tap a verb to run it,

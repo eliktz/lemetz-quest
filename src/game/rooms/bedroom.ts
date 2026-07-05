@@ -334,7 +334,7 @@ export const bedroom: RoomDef = {
       nameHe: 'למטבח',
       polygon: rect(1235, 400, 45, 290),
       walkTo: [1215, 650],
-      goto: ['kitchen', 175, 645],
+      goto: ['kitchen', 210, 688],
       enabledIfFlag: 'intro_done',
       lockedScript: [{ say: [P, 'רגע, קודם בוא נדבר. יש לנו מצב חירום!'] }],
     },

@@ -74,14 +74,18 @@ export const kitchen: RoomDef = {
   nameHe: 'המטבח',
   background: 'bg_kitchen',
   music: 'music_main',
+  // The fridge cluster fills the left third (x≈15–400). The floor excludes it,
+  // keeping only a thin front strip (y>668) so the left-edge exit stays reachable.
   walkArea: [
-    [220, 560],
-    [1040, 560],
-    [1245, 645],
+    [410, 580],
+    [1030, 580],
+    [1245, 640],
     [1245, 700],
     [40, 700],
+    [40, 668],
+    [400, 668],
   ],
-  depthScale: { yTop: 560, scaleTop: 0.7, yBottom: 700, scaleBottom: 1.0 },
+  depthScale: { yTop: 580, scaleTop: 0.72, yBottom: 700, scaleBottom: 1.0 },
   voices: { savta: [770, 260] },
   actors: [
     {
@@ -178,7 +182,7 @@ export const kitchen: RoomDef = {
       id: 'sink_pot',
       nameHe: 'הסיר על השיש',
       polygon: rect(250, 300, 200, 70),
-      walkTo: [400, 600],
+      walkTo: [470, 650],
       faceDir: 'left',
       look: [{ say: [Y, 'סיר אחד גיבור מחכה ליד הכיריים מאתמול.\nמחר הוא יטופל. אולי.'] }],
       use: [{ say: [Y, 'אני על תיק חשוב. הכלים יחכו לתורם.'] }],
@@ -189,7 +193,7 @@ export const kitchen: RoomDef = {
       id: 'to_bedroom',
       nameHe: 'בחזרה לחדר',
       polygon: rect(0, 400, 45, 290),
-      walkTo: [80, 650],
+      walkTo: [90, 688],
       goto: ['bedroom', 1150, 630],
     },
     {

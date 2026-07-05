@@ -354,7 +354,7 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
     if (verb) await this.performVerb(target, verb, [x, y]);
   }
 
-  private targetScript(target: Target, verb: Verb): ScriptStep[] | undefined {
+  private targetScript(target: Target, verb: 'look' | 'use' | 'talk'): ScriptStep[] | undefined {
     const src = target.kind === 'exit' ? undefined : target.kind === 'actor' ? target.placement : target.hotspot;
     return src?.[verb];
   }
@@ -366,6 +366,8 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
   }
 
   private async performVerb(target: Target, verb: Verb, clickAt: Vec2): Promise<void> {
+    // 'walk' just moves the player to where they tapped — no approach, no script.
+    if (verb === 'walk') return void this.walkToFloor(clickAt[0], clickAt[1]);
     const arrived = await this.approachTarget(target, clickAt);
     if (!arrived) return;
     const script = this.targetScript(target, verb) ?? this.fallbackLine(verb);

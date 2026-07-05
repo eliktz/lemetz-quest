@@ -34,6 +34,7 @@ export class ChoicePanel {
     this.container.add(bg);
 
     return new Promise((resolve) => {
+      this.addCloseButton(top + height / 2, resolve);
       choices.forEach((choice, i) => {
         const t = this.scene.add
           .text(1240, top + 28 + i * ROW_H, he('◄ ' + choice.textHe), {
@@ -57,6 +58,30 @@ export class ChoicePanel {
         this.container!.add(t);
       });
     });
+  }
+
+  /** Explicit way out of a dialog (resolves undefined → the menu loop ends). */
+  private addCloseButton(cy: number, resolve: (c: DialogChoice | undefined) => void): void {
+    const btn = this.scene.add
+      .text(56, cy, he('✕ יציאה'), {
+        fontFamily: GAME_FONT,
+        fontSize: '26px',
+        fontStyle: 'bold',
+        color: '#ffc9c9',
+        stroke: '#241206',
+        strokeThickness: 5,
+      })
+      .setOrigin(0, 0.5)
+      .setPadding(10, 12, 10, 12);
+    btn.setInteractive({ useHandCursor: true });
+    btn.on('pointerover', () => btn.setColor('#ffffff'));
+    btn.on('pointerout', () => btn.setColor('#ffc9c9'));
+    btn.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      this.hide();
+      resolve(undefined);
+    });
+    this.container!.add(btn);
   }
 
   /**

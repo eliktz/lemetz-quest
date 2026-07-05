@@ -21,8 +21,9 @@ mouse events on the canvas in 1280x720 game coordinates:
 
 **Single-tap interaction (current model):** a click on a hotspot/actor no longer runs a
 verb directly — it **opens the verb coin**. To drive an interaction: click the target,
-wait for `state().coinOpen`, then click the verb button at `coinAt` + offset
-(use `[-118,+14]`, look `[0,-96]`, talk `[+118,+14]`). The `act(x, y, verb)` helper in
+wait for `state().coinOpen`, then click the verb button at `coinAt` + offset. The coin is
+a 4-verb diamond: look `[0,-104]`, use `[-116,0]`, talk `[116,0]`, walk `[0,104]` (walk
+just moves the player to the tapped point). The `act(x, y, verb)` helper in
 `tools/e2e_driver.js` does exactly this. Exits and item-on-target stay single-click.
 
 `window.__game` is the Phaser.Game instance for ad-hoc inspection.

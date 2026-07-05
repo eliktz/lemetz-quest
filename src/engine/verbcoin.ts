@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import { audio } from './audio';
 import { GAME_FONT, he } from './text';
 
-export type Verb = 'look' | 'use' | 'talk';
+export type Verb = 'look' | 'use' | 'talk' | 'walk';
 
 const COIN_DEPTH = 1300;
 const AUTO_CLOSE_MS = 6000;
@@ -22,13 +22,20 @@ interface CoinButton {
   y: number;
 }
 
-const BUTTONS: { verb: Verb; icon: string; labelHe: string; dx: number; dy: number }[] = [
-  { verb: 'use', icon: '✋', labelHe: 'השתמש', dx: -118, dy: 14 },
-  { verb: 'look', icon: '👁', labelHe: 'הסתכל', dx: 0, dy: -96 },
-  { verb: 'talk', icon: '💬', labelHe: 'דבר', dx: 118, dy: 14 },
-];
+const BTN_RADIUS = 48;
 
-const BTN_RADIUS = 50;
+/**
+ * Four verbs in a diamond around the tap point. `ldy` places each label clear of
+ * the neighbouring buttons (look's label sits ABOVE it; the rest sit below).
+ * `walk` just moves the player to the tapped spot — useful now that a tap opens
+ * the coin instead of walking.
+ */
+const BUTTONS: { verb: Verb; icon: string; labelHe: string; dx: number; dy: number; ldy: number }[] = [
+  { verb: 'look', icon: '👁', labelHe: 'הסתכל', dx: 0, dy: -104, ldy: -104 + BTN_RADIUS + 18 },
+  { verb: 'use', icon: '✋', labelHe: 'השתמש', dx: -116, dy: 0, ldy: BTN_RADIUS + 18 },
+  { verb: 'talk', icon: '💬', labelHe: 'דבר', dx: 116, dy: 0, ldy: BTN_RADIUS + 18 },
+  { verb: 'walk', icon: '🚶', labelHe: 'לך לכאן', dx: 0, dy: 104, ldy: 104 + BTN_RADIUS + 18 },
+];
 
 export class VerbCoin {
   private scene: Phaser.Scene;
@@ -78,8 +85,10 @@ export class VerbCoin {
     this.sticky = !held;
     audio.sfx('sfx_coin', 0.4);
 
+    // Keep every button + label on-screen: buttons span ±164px across, the top
+    // (look) label reaches ~180px up and the bottom (walk) label ~190px down.
     const cx = Phaser.Math.Clamp(x, 176, 1104);
-    const cy = Phaser.Math.Clamp(y, 190, 620);
+    const cy = Phaser.Math.Clamp(y, 200, 520);
     this.container = this.scene.add.container(cx, cy).setDepth(COIN_DEPTH);
     this.buttons = BUTTONS.map((b) => this.makeButton(b));
     if (titleHe) this.addTitle(titleHe);
@@ -130,10 +139,10 @@ export class VerbCoin {
   private makeButton(spec: (typeof BUTTONS)[number]): CoinButton {
     const circle = this.scene.add.image(spec.dx, spec.dy, 'coin-btn');
     const icon = this.scene.add
-      .text(spec.dx, spec.dy - 2, spec.icon, { fontSize: '42px', fontFamily: 'sans-serif' })
+      .text(spec.dx, spec.dy - 2, spec.icon, { fontSize: '40px', fontFamily: 'sans-serif' })
       .setOrigin(0.5);
     const label = this.scene.add
-      .text(spec.dx, spec.dy + BTN_RADIUS + 18, he(spec.labelHe), {
+      .text(spec.dx, spec.ldy, he(spec.labelHe), {
         fontFamily: GAME_FONT,
         fontSize: '22px',
         fontStyle: 'bold',

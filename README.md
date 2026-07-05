@@ -27,13 +27,17 @@ One click does everything — works the same with a mouse, a trackpad, or a fing
 | Action | How |
 |---|---|
 | Walk | Click/tap the floor |
-| Interact | Click/tap a hotspot → the verb coin pops up → tap ✋ use · 👁 look · 💬 talk |
+| Interact | Click/tap a hotspot → the verb coin pops up → tap 👁 look · ✋ use · 💬 talk · 🚶 walk-here |
 | Cancel | Tap anywhere off the coin (no walk happens) — it also closes itself after a few seconds |
 | Show what's clickable | ✨ button (top-left) highlights every hotspot, exit and character |
 | Inventory | 🎒 button (bottom-right) or `I` — tap an item, then tap a target; item-on-item combines |
+| Talk menus | Tap an answer, or **✕ יציאה** to leave the conversation |
 | Skip line | Click anywhere / `Esc` |
 | Hints | Talk to Panda. Keep asking — he escalates until it's basically spoilers |
 | Music | 🔊 button (top-left) — **off by default**, tap to turn it on |
+
+The 🚶 **walk-here** verb on the coin just walks you to that spot — handy when what you
+want to reach sits on top of a clickable object.
 
 Old-school options still work: **click-and-hold** a hotspot for the drag-release coin, and
 **right-click** for a quick look. Progress saves automatically (localStorage) — pick

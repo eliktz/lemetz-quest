@@ -115,7 +115,8 @@
   const check = (name, cond) => L((cond ? 'PASS ' : 'FAIL ') + name);
 
   // Tap a hotspot/actor (coin opens), then tap the verb button on the coin.
-  const VERB_OFFSET = { use: [-118, 14], look: [0, -96], talk: [118, 14] };
+  // Diamond layout: look top, use left, talk right, walk bottom (see verbcoin.ts).
+  const VERB_OFFSET = { look: [0, -104], use: [-116, 0], talk: [116, 0], walk: [0, 104] };
   const act = async (x, y, verb = 'use') => {
     t.click(x, y);
     const start = Date.now();

@@ -65,7 +65,8 @@ export class InventoryBar {
     if (this.panel) this.panel.destroy();
     audio.sfx('sfx_click', 0.4);
     const ids = gameState.inventory;
-    const width = Math.max(ids.length, 1) * SLOT + 24;
+    // Empty needs room for the "nothing yet" line; otherwise size to the slots.
+    const width = ids.length === 0 ? 380 : ids.length * SLOT + 24;
     const x0 = 1140 - width;
     this.panel = this.scene.add.container(0, 0).setDepth(BAR_DEPTH);
 

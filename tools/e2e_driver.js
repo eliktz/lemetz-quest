@@ -29,6 +29,9 @@
     let stableSince = Date.now();
     while (Date.now() - start < timeoutMs) {
       const s = S();
+      // An open dialog menu is "idle waiting for input", not busy — bail so the
+      // caller can pick a choice (otherwise we'd skip-click it for the full timeout).
+      if (s.choicesOpen) return true;
       if (s.scriptRunning || s.speaking) {
         t.click(640, 120);
         stableSince = Date.now();

@@ -14,8 +14,11 @@ game (4 room defs, one complete puzzle chain, ~10–15 min) is finished and E2E-
 - `npm run dev` — dev server at http://localhost:5199 (strict port)
 - `npm run typecheck` — strict TS; **the main quality gate** (no unit-test suite)
 - `npm run build` — tsc + vite production build
+- `npm run portal` — authoring portal at http://localhost:5299 (flow map + level editor; see `docs/PORTAL.md`)
 - `python3 tools/generate_art.py [--only ids] [--backend auto|zimage|pollinations]` — regenerate AI art
+- `python3 tools/stylize_photo.py <photo> --kind character|location` — photo → game-style art (needs `HF_TOKEN` or `POLLINATIONS_KEY`; see `docs/ART_PIPELINE.md`)
 - Playtest gate: scripted full playthrough via `window.__t` (see `docs/TESTING.md`)
+- Deploy: pushes to `main` are meant to auto-deploy to https://eliktz.github.io/lemetz-quest/; if the CI workflow isn't active, `bash tools/deploy_pages.sh` publishes `dist/` to `gh-pages`
 
 ## Documentation map — read the right doc before working
 
@@ -25,6 +28,7 @@ game (4 room defs, one complete puzzle chain, ~10–15 min) is finished and E2E-
 | `docs/CONTENT_GUIDE.md` | Adding/changing rooms, hotspots, items, dialog, puzzles, hints — includes the flag registry and the geometry-calibration workflow |
 | `docs/ART_PIPELINE.md` | Generating/regenerating any image asset — backends, quotas, manifest schema, chroma keying, crop boxes |
 | `docs/TESTING.md` | Verifying changes — `window.__t` API, driver patterns, the canonical 17-step playthrough checklist |
+| `docs/PORTAL.md` | The authoring portal (`npm run portal`) — flow map, geometry editor, new-room wizard, and how its safe TS write-back works |
 | `design/GAME_DESIGN.md` | Story bible — premise, cast, rooms, canonical puzzle chain, Hebrew tone reference |
 
 Scoped rules also live in `src/engine/CLAUDE.md`, `src/game/CLAUDE.md`, `tools/CLAUDE.md`.

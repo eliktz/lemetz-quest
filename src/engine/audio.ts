@@ -13,11 +13,12 @@ class AudioManager {
     scene.sound.mute = this.isMuted();
   }
 
+  /** Muted by default — music is opt-in via the 🔊 button (persisted). */
   isMuted(): boolean {
     try {
-      return localStorage.getItem(MUTE_KEY) === '1';
+      return localStorage.getItem(MUTE_KEY) !== '0';
     } catch {
-      return false;
+      return true;
     }
   }
 

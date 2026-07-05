@@ -36,7 +36,9 @@ const finaleScript: ScriptStep[] = [
       {
         ifFlag: 'traded',
         then: [
-          { setFlag: ['finale_done', true] },
+          // finale_done is set at the END (before win) — setting it here would
+          // permanently lock the ending away if the cutscene gets interrupted
+          // (the flag autosaves the moment it is set).
           { playMusic: 'music_finale' },
           { moveActor: ['lemetz', 520, 620] },
           { showActor: 'lemetz' },
@@ -54,6 +56,7 @@ const finaleScript: ScriptStep[] = [
           { say: ['lemetz', 'אפשר לבוא כל שבוע? אני מביא גרביים.'] },
           { say: [P, 'לחיי הזוג הכי לא תואם בעולם!'] },
           { wait: 900 },
+          { setFlag: ['finale_done', true] },
           { win: true },
         ],
         else: [],

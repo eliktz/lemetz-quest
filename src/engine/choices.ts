@@ -1,13 +1,16 @@
 /** Dialog choice panel: Hebrew options at the bottom, SCUMM style. */
 import Phaser from 'phaser';
+import { audio } from './audio';
 import { GAME_FONT, he } from './text';
 import type { DialogChoice } from './types';
 
 const PANEL_DEPTH = 1400;
+const ROW_H = 56; // touch-friendly row height
 
 export class ChoicePanel {
   private scene: Phaser.Scene;
   private container?: Phaser.GameObjects.Container;
+  private pulsing = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -19,8 +22,7 @@ export class ChoicePanel {
 
   show(choices: DialogChoice[]): Promise<DialogChoice | undefined> {
     this.hide();
-    const rowH = 44;
-    const height = choices.length * rowH + 28;
+    const height = choices.length * ROW_H + 28;
     const top = 720 - height;
 
     this.container = this.scene.add.container(0, 0).setDepth(PANEL_DEPTH);
@@ -34,14 +36,15 @@ export class ChoicePanel {
     return new Promise((resolve) => {
       choices.forEach((choice, i) => {
         const t = this.scene.add
-          .text(1240, top + 24 + i * rowH, he('◄ ' + choice.textHe), {
+          .text(1240, top + 28 + i * ROW_H, he('◄ ' + choice.textHe), {
             fontFamily: GAME_FONT,
-            fontSize: '26px',
+            fontSize: '28px',
             fontStyle: 'bold',
             color: '#e8d5a8',
             align: 'right',
           })
-          .setOrigin(1, 0.5);
+          .setOrigin(1, 0.5)
+          .setPadding(8, 10, 8, 10); // grow the tap target beyond the glyphs
         t.setInteractive({ useHandCursor: true });
         t.on('pointerover', () => t.setColor('#ffffff'));
         t.on('pointerout', () => t.setColor('#e8d5a8'));
@@ -56,8 +59,31 @@ export class ChoicePanel {
     });
   }
 
+  /**
+   * Draw the eye to the panel when the player clicks elsewhere — an open
+   * menu otherwise reads as "the game is stuck".
+   */
+  pulse(): void {
+    if (!this.container || this.pulsing) return;
+    this.pulsing = true;
+    audio.sfx('sfx_click', 0.35);
+    this.scene.tweens.add({
+      targets: this.container,
+      y: -14,
+      duration: 110,
+      yoyo: true,
+      repeat: 2,
+      ease: 'Sine.InOut',
+      onComplete: () => {
+        this.pulsing = false;
+        this.container?.setY(0);
+      },
+    });
+  }
+
   hide(): void {
     this.container?.destroy();
     this.container = undefined;
+    this.pulsing = false;
   }
 }

@@ -12,7 +12,7 @@ workflow). Story bible: `design/GAME_DESIGN.md`. Quick rules:
   cutscene/pickup with a flag and give repeat clicks a joke. Register new flags in the
   table in `docs/CONTENT_GUIDE.md`.
 - Hotspots: watch hit-test order (smaller overlapping hotspots first), never overlap an
-  exit polygon, set `defaultVerb: 'look'` when progress comes from looking, and give
+  exit polygon, set `defaultVerb: 'look'` to highlight the eye when looking is the move, and give
   every hotspot at least a funny `look`.
 - Every new puzzle step needs: a visible clue, a Panda hint branch in that room's talk
   menu (latest-step-first `ifItem`/`ifFlag` ladder), a fair-failure line for the

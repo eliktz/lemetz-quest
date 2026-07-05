@@ -12,11 +12,18 @@ mouse events on the canvas in 1280x720 game coordinates:
 | Call | Does |
 |---|---|
 | `__t.click(gx, gy, button=0)` | move + mousedown + mouseup (button 2 = right click) |
-| `__t.hold(gx, gy, ms=450)` | press, wait, release → opens the verb coin on a hotspot |
+| `__t.hold(gx, gy, ms=450)` | press, wait, release → legacy hold-drag coin open |
+| `__t.touchTap(gx, gy)` | dispatch real `TouchEvent`s (needs a touch-capable tab, e.g. device emulation) — for verifying the iPad path |
 | `__t.move(gx, gy)` | hover (updates hotspot label/cursor) |
-| `__t.state()` | `{ scenes, room, flags, inventory, player: [x,y], scriptRunning, speaking, invOpen, invSelected, coinOpen, choicesOpen }` |
+| `__t.state()` | `{ scenes, room, flags, inventory, player: [x,y], scriptRunning, speaking, invOpen, invSelected, coinOpen, coinAt: [x,y]\|null, choicesOpen }` |
 | `__t.texts()` | all visible Text objects `{ scene, depth, text, x, y }` — **recurses into Containers** (dialog-choice rows live in one) and strips RLM marks |
 | `__t.reset()` | clear save + reload |
+
+**Single-tap interaction (current model):** a click on a hotspot/actor no longer runs a
+verb directly — it **opens the verb coin**. To drive an interaction: click the target,
+wait for `state().coinOpen`, then click the verb button at `coinAt` + offset
+(use `[-118,+14]`, look `[0,-96]`, talk `[+118,+14]`). The `act(x, y, verb)` helper in
+`tools/e2e_driver.js` does exactly this. Exits and item-on-target stay single-click.
 
 `window.__game` is the Phaser.Game instance for ad-hoc inspection.
 
@@ -28,8 +35,8 @@ mouse events on the canvas in 1280x720 game coordinates:
    synchronously after a click; poll.
 3. **Dialog-choice rows are Container children** — locate them via `__t.texts()`
    (depth ≥ 1400) and click at `(row.x - 60, row.y)`; or compute row positions:
-   with n choices, panel top = `720 - (n*44 + 28)`, row i center y = `top + 24 + i*44`,
-   rows are right-aligned at x=1240.
+   with n choices, panel top = `720 - (n*56 + 28)`, row i center y = `top + 28 + i*56`,
+   rows are right-aligned at x=1240 (row height grew to 56 for touch).
 4. **Inventory slot math** (see ARCHITECTURE.md): slot i center =
    `(1140 - (n*84+24) + 24 + i*84 + 30, 656)`; chest button at `(1210, 656)`.
    After a pickup the bar AUTO-OPENS and closes 2.6s later — never blind-toggle; check
@@ -79,26 +86,28 @@ are current geometry — re-derive from room defs if geometry changed.
 | # | Action | Assert |
 |---|---|---|
 | 1 | Title → click (640,560) | scenes includes `Room`; after settle: `intro_done` |
-| 2 | Toybox (650,450) | inventory + `flashlight` |
-| 3 | TV (1100,400) | + `batteries` |
+| 2 | Toybox (650,450) → coin → use | inventory + `flashlight` |
+| 3 | TV (1100,400) → coin → use | + `batteries` |
 | 4 | Combine flashlight+batteries | + `flashlight_working` (both inputs gone) |
 | 5 | Use flashlight_working on under-bed (180,520) | + `red_sock`, + `fur_tuft` |
-| 6 | Drawing in window (560,300) | + `red_crayon` |
-| 7 | Exit right edge (1255,550) | `room === 'kitchen'` |
-| 8 | Footprints (700,640) — LOOK is default here | `saw_footprints` |
-| 9 | Phone (770,250) | `talked_savta` |
-| 10 | Balcony door (1130,400) | `room === 'balcony'` |
-| 11 | Basket (490,450) | + `white_sock` |
+| 6 | Drawing in window (560,300) → coin → use | + `red_crayon` |
+| 7 | Exit right edge (1255,550) — single click | `room === 'kitchen'` |
+| 8 | Footprints (700,640) → coin → **look** | `saw_footprints` |
+| 9 | Phone (770,250) → coin → use | `talked_savta` |
+| 10 | Balcony door (1130,400) — single click | `room === 'balcony'` |
+| 11 | Basket (490,450) → coin → use | + `white_sock` |
 | 12 | Combine crayon+white_sock | + `colored_sock` |
 | 13 | Combine red_sock+colored_sock | + `sock_pair` |
 | 14 | Use sock_pair on machine (250,500) | sneeze cutscene → `room === 'balcony_open'` |
-| 15 | Talk to Lemetz (470,590) → choice "מה תרצה בתמורה" | `lemetz_want` |
+| 15 | Lemetz (470,590) → coin → talk → choice "מה תרצה בתמורה" | `lemetz_want` |
 | 16 | Choice "להציע לו את הזוג" | `traded`; auto-goto bedroom; finale plays |
 | 17 | (finale auto-runs) | scenes includes `Win`; inventory has `choco_jar` |
 
-Also verify once per session: verb coin (hold on a hotspot → 3 buttons → eye returns a
-look line), save/continue (reload mid-game → "המשך" resumes the same room), and the
-`drum_open` redirect (kitchen → balcony door lands in `balcony_open` after step 14).
+Also verify once per session: verb coin (tap a hotspot → 3 buttons → eye returns a look
+line), tap-outside-cancels-without-walking, the ✨ reveal button labels every hotspot,
+save/continue (reload mid-game → "המשך" resumes the same room), and the `drum_open`
+redirect (kitchen → balcony door lands in `balcony_open` after step 14). For the iPad
+path, emulate a touch device and repeat a few steps with `__t.touchTap`.
 
 ## Browser automation environment
 

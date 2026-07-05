@@ -43,21 +43,33 @@ is provided, i.e. on first start from Title); resolves the room def; writes
 
 All pointer handling is **manual hit-testing** in scene-level handlers — hotspots/exits are
 NOT Phaser interactive objects (only UI elements are: inventory slots, choice rows, the
-chest and mute buttons, which all call `event.stopPropagation()` so the scene handler
-doesn't also fire).
+chest, and the corner mute/reveal buttons, which all call `event.stopPropagation()` so the
+scene handler doesn't also fire).
 
-`pointerdown` decision ladder (`onPointerDown`):
-1. script running → `speech.skip()` and stop
-2. verb coin open → `coin.onDown` (sticky-mode click) consumes
-3. right button → `onRightClick`: deselect carried item, else `look` at target
-4. carried inventory item → `useSelectedItem(target)`
+**Single-tap model (the important part):** actions run on **`pointerup`**, not down —
+this is what makes touch work (a tap that starts as a scroll/drag can be discarded) and
+what lets "tap outside to cancel" swallow its own tap. `onPointerDown` only records the
+press (`downInfo`) and arms the legacy hold timer; `onPointerUp` decides what happens.
+
+`pointerup` decision ladder (`onPointerUp`), after discarding drags (moved > `TAP_SLOP_PX`
+= 16px between down and up):
+1. verb coin open → `coin.onUp` (release-on-button selects; used by the hold gesture too)
+2. script running → ignore (the `pointerdown` already did `speech.skip()`)
+3. carried inventory item → `useSelectedItem(target)`
+4. nothing under the tap → walk (`clampToPolygon` into the walk area)
 5. target is exit → `clickExit` (double-click within 350ms = instant transition)
-6. target is hotspot/actor → arm `holdTimer` (`HOLD_MS = 300`); if it fires → open verb
-   coin (held mode); if `pointerup` first → quick click = **default verb**
-7. nothing → walk (`clampToPolygon` into the walk area)
+6. target is hotspot/actor → **open the verb coin** (`openCoinOn`, sticky two-step mode)
 
-Default verb: actors → `talk`; hotspots → `defaultVerb` override, else `use` if defined,
-else `talk` if defined, else `look`.
+`onPointerDown` ladder: script running → `speech.skip()` (+ `choicePanel.pulse()` if a
+menu is open, so an interrupted dialog doesn't read as frozen); coin open → `coin.onDown`
+(a tap outside the buttons cancels and is fully consumed — never leaks a walk); right
+button → `onRightClick` (deselect carried item, else quick `look`); on a hotspot/actor,
+arm `holdTimer` (`HOLD_MS = 300`) for the legacy hold-drag gesture.
+
+The coin always shows all three verbs, so **progress no longer hides behind a verb** —
+`defaultVerb` now only chooses which button gets the shiny highlight (a learning aid),
+not which verb a quick click silently runs. Default verb: actors → `talk`; hotspots →
+`defaultVerb` override, else `use` if defined, else `talk` if defined, else `look`.
 
 Hit-test priority (`hitTest`): **actors → hotspots → exits**, first match wins; hotspots
 iterate in array order (put small overlapping hotspots BEFORE big ones, e.g.
@@ -70,17 +82,35 @@ walk and aborts (returns false) if any newer interaction bumped it. Free walks a
 
 ## The verb coin (`engine/verbcoin.ts`)
 
-MI3 layout around the click point: ✋ use at (-86,+8), 👁 look at (0,-74), 💬 talk at
-(+86,+8); gold circles are a generated texture (`coin-btn`, radius 38), emoji icons, Hebrew
-labels appear on hover. Coin position clamped to x∈[120,1160], y∈[120,640].
+MI3 layout around the click point: ✋ use at (-118,+14), 👁 look at (0,-96), 💬 talk at
+(+118,+14); gold circles are a generated texture (`coin-btn`, radius **50** — sized for kid
+fingers per Apple's touch-target guidance), emoji icons, Hebrew labels **always visible**
+(touch has no hover). The target's name shows above the coin (the hover-label substitute),
+and `defaultVerb` gets a pulsing tint highlight. Coin center clamped to x∈[176,1104],
+y∈[190,620] so no button lands off-screen or under the iPad home indicator.
 
 Two modes in one gesture:
-- **Held** (authentic): opened by the hold timer while the button is still down; drag to a
-  verb and release. Releasing off-button once flips to sticky instead of cancelling.
-- **Sticky** (kid mode): coin stays open; tap a verb to run it, tap elsewhere to cancel.
+- **Sticky** (default, the single-tap path): a tap opens the coin; tap a verb to run it,
+  tap anywhere else to cancel. Cancels are consumed by `onDown` so they never leak a walk.
+  Forgotten coins auto-close after `AUTO_CLOSE_MS` (6s) so a kid's stray tap self-recovers.
+- **Held** (legacy authentic): opened by the hold timer while the button is still down;
+  drag to a verb and release. Releasing off-button once flips to sticky instead of cancelling.
 
-`open()` returns `Promise<Verb | null>`; RoomScene routes the verb through `performVerb`
-(walk to target → face → run script or fallback line).
+`open(x, y, held, titleHe?, defaultVerb?)` returns `Promise<Verb | null>`; RoomScene routes
+the verb through `performVerb` (walk to target → face → run script or fallback line).
+`center` exposes the live coin position for the E2E driver (`state().coinAt`).
+
+## iPad / touch support
+
+`main.ts` switches to `Phaser.CANVAS` on iOS (Safari 17+ drops WebGL contexts when the tab
+backgrounds), sets `input.activePointers: 3` (a resting second finger must not eat taps),
+and installs: gesture/double-tap `preventDefault` for pinch-zoom on the letterbox bars, an
+AudioContext-resume shim (visibility/focus/pointerup — works around the iOS 17.5 audio-
+interrupted bug), and `scale.refresh()` on `visualViewport` resize + orientation change.
+`index.html` supplies the viewport/`touch-action`/`overscroll-behavior`/callout CSS, the
+Add-to-Home-Screen meta tags, and a portrait "rotate your iPad" overlay. Because the whole
+game is one-tap, the desktop and iPad input paths are identical — the reveal-hotspots ✨
+button replaces mouse hover for discovery.
 
 ## Script system (`engine/script.ts` + `types.ts`)
 

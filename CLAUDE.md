@@ -50,8 +50,10 @@ coordinate space against AI-generated backgrounds.
 3. **Regenerated background ⇒ recalibrate that room's polygons** with `?debug=1`
    (walk area, hotspots, exits are drawn; clicks log coordinates). Hotspot polygons must
    never overlap exit polygons (hotspots win the hit-test and eat the exit).
-4. **Quick click runs the default verb** (`use > talk > look`) — if puzzle progress is
-   granted by `look` (kitchen footprints), set `defaultVerb: 'look'` on that hotspot.
+4. **A tap opens the verb coin; all three verbs are always shown** (single-tap model, since
+   the iPad/one-click work). Progress can't hide behind a verb anymore. `defaultVerb` only
+   picks which coin button gets the shiny highlight — a learning nudge, not a gate. Actions
+   run on `pointerup`; see the input pipeline in `docs/ARCHITECTURE.md`.
 5. **Engine/content boundary**: `src/engine/` must not import from `src/game/`. New
    puzzles are data in `src/game/`, not engine changes.
 

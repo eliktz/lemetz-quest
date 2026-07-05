@@ -22,18 +22,28 @@ Open http://localhost:5199 — best in Chrome/Safari, fullscreen. ~10–15 minut
 
 ## Controls
 
+One click does everything — works the same with a mouse, a trackpad, or a finger on an iPad.
+
 | Action | How |
 |---|---|
-| Walk | Click the floor |
-| Interact | Quick click on a hotspot (smart default verb) |
-| Verb coin | **Click & hold** on a hotspot → ✋ use · 👁 look · 💬 talk |
-| Look shortcut | Right-click a hotspot |
-| Inventory | 🎒 button (bottom-right) or `I` — click an item, then click a target; item-on-item combines |
+| Walk | Click/tap the floor |
+| Interact | Click/tap a hotspot → the verb coin pops up → tap ✋ use · 👁 look · 💬 talk |
+| Cancel | Tap anywhere off the coin (no walk happens) — it also closes itself after a few seconds |
+| Show what's clickable | ✨ button (top-left) highlights every hotspot, exit and character |
+| Inventory | 🎒 button (bottom-right) or `I` — tap an item, then tap a target; item-on-item combines |
 | Skip line | Click anywhere / `Esc` |
 | Hints | Talk to Panda. Keep asking — he escalates until it's basically spoilers |
-| Mute | 🔊 button (top-left) |
+| Music | 🔊 button (top-left) — **off by default**, tap to turn it on |
 
-Progress saves automatically (localStorage) — "המשך מאיפה שהפסקנו" on the title screen.
+Old-school options still work: **click-and-hold** a hotspot for the drag-release coin, and
+**right-click** for a quick look. Progress saves automatically (localStorage) — pick
+"המשך מאיפה שהפסקנו" on the title screen.
+
+## Play on an iPad
+
+Open **https://eliktz.github.io/lemetz-quest/** in Safari, turn the iPad landscape, and
+tap away — the whole game is single-tap. Add it to the Home Screen for a fullscreen,
+app-like launch. (The same URL works on any desktop browser too.)
 
 ## Stuck? (spoiler-free nudges)
 

@@ -26,16 +26,17 @@ data-only work under `src/game/` — if you find yourself editing `src/engine/`,
   polygon: rect(x, y, w, h),        // 1280x720 coords; read them off the bg image
   walkTo: [px, py],                  // where the player stands (inside the walk area!)
   faceDir: 'left',                   // optional facing on arrival
-  defaultVerb: 'look',               // optional; ONLY when quick-click must not be 'use'
+  defaultVerb: 'look',               // optional; only sets which coin button is highlighted
   look: [ ...steps ], use: [ ...steps ], talk: [ ...steps ],
   useItem: { some_item_id: [ ...steps ] },
 }
 ```
 
 Rules:
-- **Progress must never hide behind a non-default verb.** Quick click runs
-  `defaultVerb ?? (use || talk || look)` — if a LOOK sets a progress flag (like the
-  kitchen footprints → `saw_footprints`), set `defaultVerb: 'look'`.
+- **Progress can live under any verb** — a tap always opens the coin with all three verbs
+  visible, so a puzzle step gated on `look` (kitchen footprints → `saw_footprints`) is
+  reachable regardless. Still set `defaultVerb: 'look'` there so the coin highlights the
+  right button as a hint for the kid.
 - Hotspots are hit-tested in array order — put smaller overlapping hotspots first.
 - Never let a hotspot polygon overlap an exit polygon (hotspots win and eat the exit).
 - Make one-time pickups idempotent with an `ifFlag` guard + a joke for repeat clicks

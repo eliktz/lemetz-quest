@@ -37,6 +37,29 @@ export function installTestApi(game: Phaser.Game): void {
         }, holdMs),
       );
     },
+    /** Dispatch real TouchEvents (requires touch-capable page, e.g. device emulation). */
+    touchTap(gx: number, gy: number) {
+      const { clientX, clientY } = canvasPos(game, gx, gy);
+      // Phaser reads pageX/pageY off Touch objects; the Touch() constructor
+      // defaults them to 0 unless passed explicitly.
+      const touch = new Touch({
+        identifier: 1,
+        target: game.canvas,
+        clientX,
+        clientY,
+        pageX: clientX,
+        pageY: clientY,
+      });
+      const init = (t: Touch[]) => ({
+        touches: t,
+        targetTouches: t,
+        changedTouches: [touch],
+        bubbles: true,
+        cancelable: true,
+      });
+      game.canvas.dispatchEvent(new TouchEvent('touchstart', init([touch])));
+      game.canvas.dispatchEvent(new TouchEvent('touchend', init([])));
+    },
     state() {
       const scenes = game.scene.getScenes(true).map((s) => s.scene.key);
       const room = game.scene.getScene('Room') as unknown as {
@@ -44,7 +67,7 @@ export function installTestApi(game: Phaser.Game): void {
         runner?: { running: boolean };
         speech?: { speaking: boolean };
         inventory?: { isOpen: boolean; selected?: string };
-        coin?: { isOpen: boolean };
+        coin?: { isOpen: boolean; center: [number, number] | null };
         choicePanel?: { isOpen: boolean };
       } | null;
       return {
@@ -58,6 +81,7 @@ export function installTestApi(game: Phaser.Game): void {
         invOpen: room?.inventory?.isOpen ?? false,
         invSelected: room?.inventory?.selected ?? null,
         coinOpen: room?.coin?.isOpen ?? false,
+        coinAt: room?.coin?.center ?? null,
         choicesOpen: room?.choicePanel?.isOpen ?? false,
       };
     },

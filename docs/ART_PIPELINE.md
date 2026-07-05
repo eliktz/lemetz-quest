@@ -6,6 +6,14 @@ in `tools/raw/` (git-friendly source of truth for re-cropping without re-generat
 processed outputs land in `public/assets/img/`; backend provenance per asset is recorded
 in `tools/provenance.json`.
 
+> **Backend reality check (July 2026):** the legacy anonymous
+> `image.pollinations.ai` endpoint now serves ONLY the `sana` model — `model=flux`
+> requests still return images (sana-rendered) but style drifts from the original
+> set, and the `image=` (img2img) parameter is **silently ignored**. Paid/keyed
+> models moved to `gen.pollinations.ai` (free key at https://enter.pollinations.ai,
+> env `POLLINATIONS_KEY`). For photo→style conversion see
+> [Photo stylization](#photo-stylization-toolsstylize_photopy) below.
+
 ## Commands
 
 ```bash
@@ -106,6 +114,31 @@ on the `ItemDef`.
   Yonatan is zimage. The slight cel-vs-painterly mismatch on Yonatan is accepted (main
   character pops). If zimage quota is available and you regenerate Yonatan, re-check
   `manual_boxes`-vs-grid and `facesRight`.
+
+## Photo stylization (`tools/stylize_photo.py`)
+
+Turn real photos (family members, rooms of the house) into game-style art while keeping
+likeness and composition — image-to-image editing, NOT txt2img:
+
+```bash
+python3 tools/stylize_photo.py photo.jpg --kind character            # person -> CMI character
+python3 tools/stylize_photo.py salon.jpg --kind location             # room -> painted background
+python3 tools/stylize_photo.py photo.jpg --kind character --backend qwen --seed 7
+```
+
+Outputs → `tools/stylized/<name>.png`; the script prints the integration recipe
+(character → pose sheet → manifest `sheet` entry; location → 1280x720 bg + polygon
+calibration). Privacy note: photos are uploaded to the chosen cloud backend.
+
+| Backend | What | Needs |
+|---|---|---|
+| `kontext` (default first) | HF space `black-forest-labs/FLUX.1-Kontext-Dev` — best likeness preservation | Anonymous ZeroGPU quota is ~1-2 edits/day/IP and often exhausted on shared IPs; `export HF_TOKEN=<free HF account token>` for a reliable boost |
+| `qwen` | HF space `Qwen/Qwen-Image-Edit-2509` (gallery-input API; the script passes real width/height — defaults are 256!) | Same ZeroGPU quota pool |
+| `pollinations` | `gen.pollinations.ai` `/v1/images/edits`, model `kontext` | Free registered key in `POLLINATIONS_KEY` |
+
+`--backend auto` (default) tries them in that order and reports quota errors with the
+retry hint. Do NOT "simplify" this to the legacy anonymous pollinations endpoint — it
+ignores the input image entirely (verified; you get a plausible but unrelated picture).
 
 ## Sources & licenses (non-art assets)
 

@@ -6,6 +6,10 @@
  * browser automation), then poll `window.__e2elog` until it ends with a DONE line.
  * Every line should read "PASS ..."; see docs/TESTING.md for the checkpoint table.
  *
+ * Input model (single-tap era): a click on a hotspot/actor OPENS THE VERB COIN;
+ * `act(x, y, verb)` clicks the target and then the verb button via state().coinAt.
+ * Exits and item-on-target stay single-click.
+ *
  * Click coordinates are tied to current room geometry — update them if rooms change.
  */
 (() => {
@@ -107,6 +111,20 @@
 
   const check = (name, cond) => L((cond ? 'PASS ' : 'FAIL ') + name);
 
+  // Tap a hotspot/actor (coin opens), then tap the verb button on the coin.
+  const VERB_OFFSET = { use: [-118, 14], look: [0, -96], talk: [118, 14] };
+  const act = async (x, y, verb = 'use') => {
+    t.click(x, y);
+    const start = Date.now();
+    while (Date.now() - start < 4000 && !S().coinOpen) await sleep(120);
+    if (!S().coinOpen) return L('FAIL coin did not open at ' + x + ',' + y), false;
+    const at = S().coinAt;
+    const [dx, dy] = VERB_OFFSET[verb];
+    t.click(at[0] + dx, at[1] + dy);
+    await sleep(250);
+    return true;
+  };
+
   window.__e2e = (async () => {
     await sleep(1500);
     t.click(640, 560); // "הרפתקה חדשה" (resets state)
@@ -115,10 +133,11 @@
     await settled();
     check('intro done', S().flags.intro_done === true);
 
-    t.click(650, 450); await settled(); // toybox
+    await act(650, 450, 'use'); await settled(); // toybox
     check('flashlight', S().inventory.includes('flashlight'));
 
-    t.click(1100, 400); await settled(); // TV / remote
+    await invEnsure(false);
+    await act(1100, 400, 'use'); await settled(); // TV / remote
     check('batteries', S().inventory.includes('batteries'));
 
     await combine('flashlight', 'batteries');
@@ -129,23 +148,23 @@
     check('fur_tuft', S().inventory.includes('fur_tuft'));
 
     await invEnsure(false);
-    t.click(560, 300); await settled(); // drawing in the window -> crayon
+    await act(560, 300, 'use'); await settled(); // drawing in the window -> crayon
     check('red_crayon', S().inventory.includes('red_crayon'));
 
     await invEnsure(false);
     t.click(1255, 550); await sleep(1500); await settled(); // right-edge exit
     check('in kitchen', S().room === 'kitchen');
 
-    t.click(700, 640); await settled(); // footprints (defaultVerb: look)
+    await act(700, 640, 'look'); await settled(); // footprints
     check('saw_footprints', S().flags.saw_footprints === true);
 
-    t.click(770, 250); await settled(60000); // wall phone -> Savta
+    await act(770, 250, 'use'); await settled(60000); // wall phone -> Savta
     check('talked_savta', S().flags.talked_savta === true);
 
     t.click(1130, 400); await sleep(1500); await settled(); // balcony door
     check('in balcony', S().room === 'balcony');
 
-    t.click(490, 450); await settled(); // laundry basket
+    await act(490, 450, 'use'); await settled(); // laundry basket
     check('white_sock', S().inventory.includes('white_sock'));
 
     await combine('red_crayon', 'white_sock');
@@ -159,7 +178,7 @@
     check('drum open', S().room === 'balcony_open');
     await settled();
 
-    t.click(470, 590); // talk to the Lemetz (includes walk time)
+    await act(470, 590, 'talk'); // talk to the Lemetz (includes walk time)
     await clickChoice('מה תרצה');
     await settled();
     check('lemetz_want', S().flags.lemetz_want === true);

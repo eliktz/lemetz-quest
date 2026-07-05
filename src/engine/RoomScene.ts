@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { Actor } from './actor';
 import { audio } from './audio';
 import { ChoicePanel } from './choices';
-import { clampToPolygon, pointInPolygon } from './geometry';
+import { clampToPolygon, pointInPolygon, polygonCentroid } from './geometry';
 import { InventoryBar } from './inventory';
 import { ScriptRunner, type ScriptHost } from './script';
 import { Speech } from './speech';
@@ -22,6 +22,8 @@ import type {
 import { VerbCoin, type Verb } from './verbcoin';
 
 const HOLD_MS = 300;
+/** A press that travels farther than this between down and up is a drag, not a tap. */
+const TAP_SLOP_PX = 16;
 
 type Target =
   | { kind: 'hotspot'; hotspot: HotspotDef }
@@ -40,8 +42,8 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
   private runner!: ScriptRunner;
   private hoverLabel!: Phaser.GameObjects.Text;
   private holdTimer?: Phaser.Time.TimerEvent;
-  private pendingTarget?: Target;
-  private pendingPointer: Vec2 = [0, 0];
+  private downInfo?: { x: number; y: number };
+  private revealMarks?: Phaser.GameObjects.Container;
   private interactionSeq = 0;
   private lastExitClick = 0;
 
@@ -75,7 +77,7 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
     this.inventory.blocked = () => this.runner.running;
     this.runner = new ScriptRunner(this);
     this.hoverLabel = this.makeHoverLabel();
-    this.makeMuteButton();
+    this.makeCornerButtons();
     this.bindInput();
 
     if (this.room.music) audio.playMusic(this.room.music);
@@ -136,16 +138,70 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
       .setDepth(1500);
   }
 
-  private makeMuteButton(): void {
+  private makeCornerButtons(): void {
+    const mute = this.makeIconButton(16, audio.isMuted() ? '🔇' : '🔊', () => {
+      mute.setText(audio.toggleMute() ? '🔇' : '🔊');
+    });
+    void mute;
+    this.makeIconButton(82, '✨', () => this.revealHotspots());
+  }
+
+  private makeIconButton(x: number, emoji: string, onTap: () => void): Phaser.GameObjects.Text {
     const btn = this.add
-      .text(24, 24, audio.isMuted() ? '🔇' : '🔊', { fontSize: '30px', fontFamily: 'sans-serif' })
+      .text(x, 14, emoji, { fontSize: '32px', fontFamily: 'sans-serif' })
       .setOrigin(0, 0)
       .setDepth(1500)
-      .setAlpha(0.75);
+      .setAlpha(0.8)
+      .setPadding(10); // generous tap target for touch
     btn.setInteractive({ useHandCursor: true });
     btn.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
       e.stopPropagation();
-      btn.setText(audio.toggleMute() ? '🔇' : '🔊');
+      onTap();
+    });
+    return btn;
+  }
+
+  /**
+   * Touch replacement for mouse hover: flash a pulsing marker + name on every
+   * visible hotspot, NPC, and exit for a couple of seconds.
+   */
+  private revealHotspots(): void {
+    if (this.runner.running || this.coin.isOpen) return;
+    this.revealMarks?.destroy();
+    audio.sfx('sfx_coin', 0.45);
+    const marks = this.add.container(0, 0).setDepth(1500);
+    this.revealMarks = marks;
+    const mark = (x: number, y: number, name: string) => {
+      const ring = this.add.circle(x, y, 24, 0xffd76e, 0.2).setStrokeStyle(4, 0xffd76e, 0.95);
+      const label = this.add
+        .text(x, y - 34, he(name), {
+          fontFamily: GAME_FONT,
+          fontSize: '22px',
+          fontStyle: 'bold',
+          color: '#ffe9b3',
+          stroke: '#241206',
+          strokeThickness: 5,
+        })
+        .setOrigin(0.5, 1);
+      clampToScreen(label);
+      marks.add([ring, label]);
+    };
+    for (const hs of this.room.hotspots) {
+      if (this.hotspotHidden(hs)) continue;
+      const [cx, cy] = polygonCentroid(hs.polygon);
+      mark(cx, cy, hs.nameHe);
+    }
+    for (const exit of this.room.exits) {
+      const [cx, cy] = polygonCentroid(exit.polygon);
+      mark(cx, cy, '⬅ ' + exit.nameHe);
+    }
+    for (const [actorId, { actor }] of this.npcs) {
+      if (actor.sprite.visible) mark(actor.x, actor.headY + 20, this.content.actors[actorId].nameHe);
+    }
+    this.tweens.add({ targets: marks, alpha: { from: 1, to: 0.3 }, duration: 400, yoyo: true, repeat: 5 });
+    this.time.delayedCall(2600, () => {
+      if (this.revealMarks === marks) this.revealMarks = undefined;
+      marks.destroy();
     });
   }
 
@@ -170,6 +226,8 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
     const y = p.worldY;
     if (this.runner.running) {
       this.speech.skip();
+      // An open dialog menu reads as "stuck" — bounce it instead of ignoring the click.
+      if (this.choicePanel.isOpen) this.choicePanel.pulse();
       return;
     }
     if (this.coin.isOpen && this.coin.onDown(x, y)) return;
@@ -177,40 +235,48 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
       this.onRightClick(x, y);
       return;
     }
+    this.downInfo = { x, y };
+    // Legacy gesture: pressing and holding on a target opens the coin mid-press
+    // (drag to a verb and release). Taps are handled on pointerup.
     const target = this.hitTest(x, y);
-    if (this.inventory.selected) {
-      this.useSelectedItem(target, x, y);
-      return;
-    }
-    if (target?.kind === 'exit') {
-      this.clickExit(target.exit);
-      return;
-    }
-    if (target) {
-      // Hold opens the verb coin; quick release does the default verb.
-      this.pendingTarget = target;
-      this.pendingPointer = [x, y];
+    if (target && target.kind !== 'exit' && !this.inventory.selected) {
       this.holdTimer = this.time.delayedCall(HOLD_MS, () => {
         this.holdTimer = undefined;
+        this.downInfo = undefined;
         void this.openCoinOn(target, x, y, true);
       });
-      return;
     }
-    this.walkToFloor(x, y);
   }
 
+  /** All tap actions run on release — touch-friendly, and drags can't misfire. */
   private onPointerUp(p: Phaser.Input.Pointer): void {
+    this.holdTimer?.remove();
+    this.holdTimer = undefined;
+    const info = this.downInfo;
+    this.downInfo = undefined;
     if (this.coin.isOpen) {
       this.coin.onUp(p.worldX, p.worldY);
       return;
     }
-    if (this.holdTimer && this.pendingTarget) {
-      this.holdTimer.remove();
-      this.holdTimer = undefined;
-      const target = this.pendingTarget;
-      this.pendingTarget = undefined;
-      void this.performVerb(target, this.defaultVerb(target), this.pendingPointer);
+    if (!info || this.runner.running) return;
+    const x = p.worldX;
+    const y = p.worldY;
+    if (Math.hypot(x - info.x, y - info.y) > TAP_SLOP_PX) return;
+    const target = this.hitTest(x, y);
+    if (this.inventory.selected) {
+      void this.useSelectedItem(target, x, y);
+      return;
     }
+    if (!target) {
+      this.walkToFloor(x, y);
+      return;
+    }
+    if (target.kind === 'exit') {
+      this.clickExit(target.exit);
+      return;
+    }
+    // Single tap on a hotspot/actor opens the verb coin (sticky two-step mode).
+    void this.openCoinOn(target, x, y, false);
   }
 
   private onRightClick(x: number, y: number): void {
@@ -277,7 +343,14 @@ export class RoomScene extends Phaser.Scene implements ScriptHost {
 
   private async openCoinOn(target: Target, x: number, y: number, held: boolean): Promise<void> {
     this.hoverLabel.setVisible(false);
-    const verb = await this.coin.open(x, y, held);
+    this.interactionSeq++; // invalidate any in-flight approach from a previous tap
+    const name =
+      target.kind === 'exit'
+        ? target.exit.nameHe
+        : target.kind === 'actor'
+          ? this.content.actors[target.placement.actorId].nameHe
+          : target.hotspot.nameHe;
+    const verb = await this.coin.open(x, y, held, name, this.defaultVerb(target));
     if (verb) await this.performVerb(target, verb, [x, y]);
   }
 

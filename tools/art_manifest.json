@@ -1,0 +1,239 @@
+{
+  "style_prefix": "Classic 1997 LucasArts point-and-click adventure game art, The Curse of Monkey Island hand-painted cartoon style, warm saturated colors, painterly brushstrokes, exaggerated cartoon perspective, thick confident shapes",
+  "entries": [
+    {
+      "id": "bg_bedroom",
+      "kind": "background",
+      "seed": 42,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": "bg_bedroom.png",
+      "prompt": "a warm evening kid's bedroom interior: a slightly-too-tall wooden bunk bed leaning cartoonishly on the LEFT side, ominous pitch-black darkness under the bed, an overflowing toy box mid-avalanche at center-left, a half-built cozy blanket fort with strung fairy lights at center, on the right side a drawing table covered in crayon drawings with one drawing pinned above it showing a happy pair of matching red socks, a fat old CRT television on a dresser and a giant lime-green beanbag at center-right, a big window at top center showing purple-orange dusk sky over rooftops with solar water heaters, an open door on the far RIGHT edge leading out, golden lamplight pooling on a wooden floor, wide flat empty floor area across the bottom for characters to walk, no people, no characters, no text"
+    },
+    {
+      "id": "bg_kitchen",
+      "kind": "background",
+      "seed": 43,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": "bg_kitchen.png",
+      "prompt": "a loving caricature of an Israeli family kitchen at night: a humming round-shouldered refrigerator covered in colorful alphabet magnets and kid drawings on the LEFT, a long kitchen counter at center with a conspicuous clean circle in cookie crumbs lit dramatically like a museum heist crime scene, tiny purple chocolate footprints climbing the counter and crossing toward a slightly-open service door on the far LEFT edge leaking eerie purple glow, an old yellow wall phone with curly cord hanging on the right wall, a small window over a sink with one unwashed pot under moonlight at center-right, a too-high shelf with a cookie jar, hand-painted ceramic tiles with tiny painted oranges, warm under-cabinet lighting, an open doorway on the far RIGHT edge, wide flat empty floor area across the bottom for characters to walk, no people, no characters, no text"
+    },
+    {
+      "id": "bg_balcony",
+      "kind": "background",
+      "seed": 44,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": "bg_balcony.png",
+      "prompt": "a cramped Israeli service balcony laundry room at night transformed into something magical: an old white washing machine at center-left, rumbling and rattling, its round porthole door CLOSED and leaking swirling purple magical light, soap bubbles drifting up and popping into sparkles, a hand-scrawled paper sign taped above the detergent slot, laundry lines across the top hung with lonely single socks like sad little flags, a mountain of laundry baskets on the RIGHT, a shelf of colorful detergent bottles at top right, a squeegee and bucket in a corner, moonlight, a door on the far RIGHT edge back into the house, wide flat empty floor area across the bottom for characters to walk, no people, no characters, no text"
+    },
+    {
+      "id": "bg_balcony_open",
+      "kind": "background",
+      "seed": 44,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": "bg_balcony_open.png",
+      "prompt": "a cramped Israeli service balcony laundry room at night transformed into something magical: an old white washing machine at center-left with its round drum door WIDE OPEN, inside the drum an impossibly cozy glowing burrow nest woven from hundreds of colorful single socks with tiny fairy lights, a chocolate spread jar enthroned at the center of the nest, warm golden-purple light spilling out of the open drum, the nest is empty of any creature, soap bubbles drifting up and popping into sparkles, laundry lines across the top hung with lonely single socks, a mountain of laundry baskets on the RIGHT, a shelf of colorful detergent bottles at top right, moonlight, a door on the far RIGHT edge back into the house, wide flat empty floor area across the bottom for characters to walk, no people, no characters, no text"
+    },
+    {
+      "id": "title_art",
+      "kind": "background",
+      "seed": 77,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": "title_art.png",
+      "prompt": "a cozy magical night scene: a kid's bedroom blanket fort with fairy lights and a glowing old CRT television, and through the doorway a distant washing machine glowing mysterious purple, single socks floating gently in the purple glow like little flags, a chocolate spread jar sitting in golden spotlight at the center of the composition, dreamy, whimsical, inviting, movie-poster composition with empty space at the top for a title, no people, no characters, no text"
+    },
+    {
+      "id": "yonatan_sheet",
+      "kind": "sheet",
+      "seed": 7,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": null,
+      "crops": [
+        "yonatan_front.png",
+        "yonatan_side.png",
+        "yonatan_walk_a.png",
+        "yonatan_walk_b.png"
+      ],
+      "prompt": "character sprite sheet for a classic LucasArts point-and-click adventure game, Curse of Monkey Island 1997 hand-painted cartoon style, cute 5 year old boy with short brown hair, big expressive eyes, cheerful smile, wearing a bright orange t-shirt and blue shorts and sneakers, big head cartoon proportions, THE SAME character shown in exactly 4 poses in a row: 1 standing facing viewer, 2 standing side profile facing right, 3 walking side profile facing right with left leg forward, 4 walking side profile facing right with right leg forward, full body, flat solid lime green background, no text, no labels, evenly spaced",
+      "grid": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "panda_sheet",
+      "kind": "sheet",
+      "seed": 11,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": null,
+      "crops": [
+        "panda_front.png",
+        "panda_side.png",
+        "panda_walk_a.png",
+        "panda_sit.png"
+      ],
+      "prompt": "character sprite sheet: a cute chubby fluffy black-and-white panda bear sidekick character, friendly sleepy happy expression, standing upright on two legs like a cartoon person, big round belly, THE SAME panda shown in exactly 4 poses in a row: 1 standing facing viewer with one paw raised in a lazy wave, 2 standing side profile facing right, 3 walking side profile facing right with one leg forward, 4 sitting down happily hugging a bamboo stick, full body, flat solid lime green background, no text, no labels, evenly spaced, characters not touching each other",
+      "manual_boxes": {
+        "panda_front.png": [
+          50,
+          5,
+          445,
+          300
+        ],
+        "panda_walk_a.png": [
+          575,
+          15,
+          1005,
+          315
+        ],
+        "panda_sit.png": [
+          90,
+          315,
+          395,
+          572
+        ],
+        "panda_side.png": [
+          625,
+          320,
+          920,
+          575
+        ]
+      }
+    },
+    {
+      "id": "lemetz_sheet",
+      "kind": "sheet",
+      "seed": 23,
+      "resolution": "1536x864 ( 16:9 )",
+      "out": null,
+      "crops": [
+        "lemetz_front.png",
+        "lemetz_jar.png"
+      ],
+      "prompt": "character sprite sheet: a small round plum-purple fluffy creature, big huge apologetic glossy eyes, tiny stubby arms and legs, a single striped sock draped over one ear like a floppy hat, shy guilty sweet expression, THE SAME creature shown in exactly 2 poses in a row: 1 standing facing viewer with hands clasped shyly, 2 standing facing viewer hugging a chocolate spread jar lovingly, full body, flat solid lime green background, no text, no labels, evenly spaced, characters not touching each other",
+      "manual_boxes": {
+        "lemetz_front.png": [
+          35,
+          5,
+          378,
+          268
+        ],
+        "lemetz_jar.png": [
+          55,
+          275,
+          410,
+          562
+        ]
+      }
+    },
+    {
+      "id": "icon_flashlight",
+      "kind": "icon",
+      "seed": 200,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_flashlight.png"
+      ],
+      "prompt": "a small yellow plastic toy flashlight, switched off, side view, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_flashlight_on",
+      "kind": "icon",
+      "seed": 201,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_flashlight_on.png"
+      ],
+      "prompt": "a small yellow plastic toy flashlight switched on with a bright glowing yellow light beam, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_batteries",
+      "kind": "icon",
+      "seed": 202,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_batteries.png"
+      ],
+      "prompt": "two AA batteries side by side, copper top, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_red_sock",
+      "kind": "icon",
+      "seed": 203,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_red_sock.png"
+      ],
+      "prompt": "a single red knitted kid sock with wavy green smelly stink lines rising from it, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_white_sock",
+      "kind": "icon",
+      "seed": 204,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_white_sock.png"
+      ],
+      "prompt": "a single plain clean white knitted kid sock, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_pink_sock",
+      "kind": "icon",
+      "seed": 205,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_pink_sock.png"
+      ],
+      "prompt": "a single white knitted kid sock messily colored pinkish-red with visible crayon scribble strokes, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_sock_pair",
+      "kind": "icon",
+      "seed": 206,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_sock_pair.png"
+      ],
+      "prompt": "two knitted kid socks pinned together with a wooden clothespin, one deep red and one scribbled pinkish-red, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_fur_tuft",
+      "kind": "icon",
+      "seed": 207,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_fur_tuft.png"
+      ],
+      "prompt": "a small round tuft of fluffy plum-purple fur, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_choco_jar",
+      "kind": "icon",
+      "seed": 208,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_choco_jar.png"
+      ],
+      "prompt": "a glass jar full of chocolate spread with a red lid and a golden heart label, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    },
+    {
+      "id": "icon_crayon",
+      "kind": "icon",
+      "seed": 209,
+      "resolution": "512x512",
+      "out": null,
+      "crops": [
+        "icon_crayon.png"
+      ],
+      "prompt": "a single red wax crayon, slightly worn, single object centered, large in frame, flat solid lime green background, no shadow, no text, no labels"
+    }
+  ]
+}

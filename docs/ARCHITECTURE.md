@@ -1,0 +1,213 @@
+# Engine Architecture Reference
+
+Technical reference for the adventure engine (`src/engine/`). For authoring game content
+see `docs/CONTENT_GUIDE.md`; for the big picture start at the root `CLAUDE.md`.
+
+## Layering rule
+
+`src/engine/` is a generic point-and-click engine and must never import from `src/game/`.
+All game specifics flow in through one object: `GameContent` (defined in
+`engine/types.ts`, assembled in `game/content.ts`, passed to `RoomScene` via scene-start
+data by `TitleScene`).
+
+## Scene graph
+
+Four Phaser scenes, registered in `src/main.ts`:
+
+| Scene key | File | Role |
+|---|---|---|
+| `Boot` | `src/game/BootScene.ts` | Loads all images/audio from `game/assets.ts`, creates placeholder textures for anything missing, loads fonts via FontFace API, then starts `Title` |
+| `Title` | `src/game/TitleScene.ts` | Title art + "הרפתקה חדשה" / "המשך מאיפה שהפסקנו" (shown only if `hasSave()`); starts `Room` with `{ content, roomId, x, y }` |
+| `Room` | `src/engine/RoomScene.ts` | THE game scene — one instance serves every room; room changes are `scene.restart({ roomId, x, y })` |
+| `Win` | `src/game/WinScene.ts` | Victory card + credits lines + replay button (resets state → `Title`) |
+
+The game canvas is a fixed **1280x720 design space** (`Phaser.Scale.FIT`,
+`autoCenter: CENTER_BOTH`). Every coordinate in room data, input handling, and this
+documentation is in that space. Backgrounds are drawn with `setDisplaySize(1280, 720)`.
+
+## RoomScene lifecycle
+
+`init(data)` — keeps `this.content` across restarts (only overwritten when `data.content`
+is provided, i.e. on first start from Title); resolves the room def; writes
+`gameState.room` / `gameState.pos` and saves.
+
+`create()` — order matters:
+1. `audio.bind(this)`, `VerbCoin.prepareTextures`, camera fade-in (350ms)
+2. background image, `createActors()` (player + placements)
+3. `Speech`, `VerbCoin`, `ChoicePanel`, `InventoryBar` (+ `onCombine`, `blocked` hooks), `ScriptRunner`
+4. hover label, mute button, input bindings
+5. room music (`audio.playMusic`), then `onEnter` script (async, not awaited)
+6. `drawDebug()` when the URL has `?debug=1`
+
+## Input pipeline (RoomScene)
+
+All pointer handling is **manual hit-testing** in scene-level handlers — hotspots/exits are
+NOT Phaser interactive objects (only UI elements are: inventory slots, choice rows, the
+chest and mute buttons, which all call `event.stopPropagation()` so the scene handler
+doesn't also fire).
+
+`pointerdown` decision ladder (`onPointerDown`):
+1. script running → `speech.skip()` and stop
+2. verb coin open → `coin.onDown` (sticky-mode click) consumes
+3. right button → `onRightClick`: deselect carried item, else `look` at target
+4. carried inventory item → `useSelectedItem(target)`
+5. target is exit → `clickExit` (double-click within 350ms = instant transition)
+6. target is hotspot/actor → arm `holdTimer` (`HOLD_MS = 300`); if it fires → open verb
+   coin (held mode); if `pointerup` first → quick click = **default verb**
+7. nothing → walk (`clampToPolygon` into the walk area)
+
+Default verb: actors → `talk`; hotspots → `defaultVerb` override, else `use` if defined,
+else `talk` if defined, else `look`.
+
+Hit-test priority (`hitTest`): **actors → hotspots → exits**, first match wins; hotspots
+iterate in array order (put small overlapping hotspots BEFORE big ones, e.g.
+`jar_in_nest` before `nest` in `balconyOpen.ts`). Beware: a hotspot polygon that overlaps
+an exit polygon silently eats the exit's clicks (this bit us once with the bedroom TV).
+
+Interruption model: `interactionSeq` counter. `approachTarget` snapshots it before the
+walk and aborts (returns false) if any newer interaction bumped it. Free walks and
+`ScriptHost.walk` for the player also bump it.
+
+## The verb coin (`engine/verbcoin.ts`)
+
+MI3 layout around the click point: ✋ use at (-86,+8), 👁 look at (0,-74), 💬 talk at
+(+86,+8); gold circles are a generated texture (`coin-btn`, radius 38), emoji icons, Hebrew
+labels appear on hover. Coin position clamped to x∈[120,1160], y∈[120,640].
+
+Two modes in one gesture:
+- **Held** (authentic): opened by the hold timer while the button is still down; drag to a
+  verb and release. Releasing off-button once flips to sticky instead of cancelling.
+- **Sticky** (kid mode): coin stays open; tap a verb to run it, tap elsewhere to cancel.
+
+`open()` returns `Promise<Verb | null>`; RoomScene routes the verb through `performVerb`
+(walk to target → face → run script or fallback line).
+
+## Script system (`engine/script.ts` + `types.ts`)
+
+Content is data: every interaction/cutscene is a `ScriptStep[]`. `ScriptRunner.run` sets
+`running = true` (blocks free interaction; inventory checks `blocked()`), executes steps
+sequentially, each step awaited.
+
+Step reference (see `ScriptStep` in `types.ts`):
+
+| Step | Effect |
+|---|---|
+| `{ say: [actorId, text] }` | Speech line above the actor (or `voices` anchor / screen center for off-screen speakers). Awaits duration or click-skip |
+| `{ walk: [actorId, x, y] }` | Awaited walk (no clamping — give valid coords) |
+| `{ face: [actorId, dir] }` / `{ moveActor }` / `{ hideActor }` / `{ showActor }` | Actor control; show/hide persists via `shown:<actorId>` flag |
+| `{ give: itemId }` / `{ remove: itemId }` | Inventory ± (give plays `sfx_pickup`, flashes the bar) |
+| `{ setFlag: [name, bool] }` | Set + autosave |
+| `{ ifFlag: name, then, else? }` / `{ ifItem: id, then, else? }` | Branching (nestable — this is how hint tiers work) |
+| `{ playSfx: key }` / `{ playMusic: key }` | Audio |
+| `{ wait: ms }` | Delay |
+| `{ shake: [ms, intensity] }` | Camera shake (machine sneeze: intensity 0.004–0.018) |
+| `{ hideHotspot: id }` / `{ showHotspot: id }` | Persists via `hidden:<roomId>:<hotspotId>` flag |
+| `{ goto: [roomId, x, y] }` | Room transition. **MUST be the last step** — the scene restarts and later steps run against a dead scene |
+| `{ choice: DialogChoice[] }` | Dialog menu loop (below) |
+| `{ win: true }` | Start the `Win` scene |
+
+Dialog choices: `runChoiceLoop` re-shows the menu after a picked choice unless
+`endsDialog !== false`. Choice visibility: `onceFlag` (hidden after use — set
+automatically on pick), `visibleIfFlag`/`visibleIfValue`. An empty visible list ends the
+dialog.
+
+Fallback lines: interactions without a script get a random Hebrew quip from
+`content.defaults[look|use|talk|useItem|combine]`.
+
+## Actors (`engine/actor.ts`)
+
+Sprite with feet-anchored origin (0.5, 1). Textures per pose: `standFront`, `standSide`,
+`walkA`/`walkB` (optional; walk cycle alternates them every 160ms; NPCs without walk
+frames reuse `standSide`). `facesRight` declares which way the ART faces (generated side
+sprites face LEFT, so Yonatan has `facesRight: false`); `face()`/`faceToward()` flip
+accordingly. Walking speed 260 px/s (constant, not depth-scaled — acceptable at this room
+size). Talking = a subtle scaleY pulse, driven by `Speech`.
+
+Depth scaling: per-room `depthScale { yTop, scaleTop, yBottom, scaleBottom }` —
+linear interpolation on the actor's feet Y, applied every frame of movement; display
+height = `ActorDef.height * scale` regardless of texture pixel size (so differently-sized
+crops line up). Render depth = `10 + y/10` (y-sort).
+
+## Speech & Hebrew text (`engine/speech.ts`, `engine/text.ts`)
+
+One line on screen at a time (new `say` skips the previous). Duration
+`1100 + 55 * line.length` ms; any click while a script runs skips. Speech text: bold
+30px Fredoka, per-actor `speechColor`, 7px dark stroke + shadow, centered above
+`actor.headY`, clamped on-screen. Off-screen speakers (Savta on the phone, the washing
+machine) use `RoomDef.voices[actorId]` anchors.
+
+**RTL rules — do not regress** (researched; the alternatives are buggy):
+- No Phaser `rtl: true` (forces originX=1, hidden DOM canvases, wrap bugs). No Phaser
+  `wordWrap` for Hebrew. No character-by-character reveal (breaks bidi).
+- `he(text)` wraps every line in RLM (U+200F) marks so neutral punctuation (!?.")
+  renders on the correct side under any base direction. ALL display text goes through
+  `he()` (the helpers in `text.ts` do it automatically).
+- Line breaking is manual: explicit `\n` in dialog strings, plus `wrapHe` (word-based,
+  34 chars for speech) as a safety net.
+- Fonts must be loaded (FontFace API in BootScene, including a Hebrew warm-up string)
+  BEFORE any Text object is created, or Phaser caches fallback-font metrics.
+
+## State & persistence (`engine/state.ts`)
+
+`gameState` singleton: flat `flags: Record<string, boolean>`, `inventory: string[]`,
+`room`, `pos`. Mutations through the methods (`setFlag`/`addItem`/`removeItem`) autosave
+to localStorage key `lemetz-quest-save-v1`; `room`/`pos` are plain fields persisted
+explicitly on room entry (`RoomScene.init`) — mid-room position is not continuously
+saved (by design; a resume drops you at the room's entry point at worst).
+`hasSave()` probes without touching the live instance. "New game" (`TitleScene.startNew`)
+resets. Special flag namespaces written by the engine: `shown:<actorId>`,
+`hidden:<roomId>:<hotspotId>`.
+
+`load()` applies the stored JSON with no schema migration — **renaming or removing an
+item/flag id is save-breaking** for players mid-game. When content ids change, either
+keep the old id as an alias, bump `SAVE_KEY`, or accept that existing saves need "New
+Game".
+
+## Inventory (`engine/inventory.ts`)
+
+Chest toggle button at (1210, 656); `I` key also toggles. Panel is right-aligned:
+`width = n*84 + 24`, `x0 = 1140 - width`, slot icon centers at
+`(x0 + 24 + i*84 + 30, 656)` — the E2E driver relies on this math. Click item → attach
+to cursor (icon follows pointer at depth 1500); click a hotspot/actor → `useItem` script;
+click another item → `combine` (checked on both items' `ItemDef.combine`, either
+direction). Right-click cancels the selection. After `give`, the bar flashes open and
+auto-closes after 2.6s if nothing is selected. All interaction is ignored while a script
+runs (`blocked` hook).
+
+## Audio (`engine/audio.ts`)
+
+Thin wrapper over Phaser sound: looping music at volume 0.35 (`playMusic` no-ops if the
+same key is already playing — so room transitions don't restart the track), `sfx()`
+guarded by cache existence. Mute persisted in localStorage (`lemetz-quest-muted`);
+🔊 button top-left. Browser autoplay: audio actually starts after the first user gesture
+(the title-screen click), which Phaser handles automatically.
+
+## Depth layer table
+
+| Depth | What |
+|---|---|
+| 0 | Room background |
+| 10 + y/10 | Actors (y-sorted) |
+| 1100 | Inventory bar + chest button |
+| 1200 | Speech text |
+| 1300 | Verb coin |
+| 1400 | Dialog choice panel |
+| 1500 | Hover label, carried-item icon, mute button |
+| 2000 | `?debug=1` overlay |
+
+## Debug mode
+
+Append `?debug=1`: draws the walk area (green), hotspots (yellow), exits (red), shows the
+room id, and logs click coordinates to the console — the tool for geometry calibration
+(workflow in `docs/CONTENT_GUIDE.md`).
+
+## Known limitations (accepted for this scope)
+
+- Straight-line walking, no pathfinding — keep walk polygons convex-ish; obstacle rooms
+  would need a waypoint or a navmesh (deliberately not added; see research verdict in
+  design history).
+- Walk speed is not depth-scaled.
+- One speech line at a time; no voice acting.
+- `goto` mid-script abandons the rest of the script (by design — keep it last).
+- Room-state variants are separate room defs (e.g. `balcony` / `balcony_open` with an
+  `onEnter` redirect on `drum_open`), not dynamic background swaps.
